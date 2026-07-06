@@ -73,7 +73,7 @@ export class TeamComponent {
       this.employeesStore.updateEmployee(editId, {
         name: name,
         weeklyHours: hours,
-        baseFactor: 1// This could be calculated differently if required
+        baseFactor: hours / 40,
       });
     } else {
       this.employeesStore.addEmployee({
