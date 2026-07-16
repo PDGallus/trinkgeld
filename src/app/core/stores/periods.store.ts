@@ -10,6 +10,7 @@ import {
   calculateTipPerWeek,
   calculateTrend,
   calculateWeeksFromDateRange,
+  nextMondayAfter,
   recalculateShares,
   roundCurrency,
 } from '../utils/period-calculation';
@@ -198,7 +199,7 @@ export class PeriodsStore {
     this.periods.set(this.periodsRepository.upsert(this.recalculatePeriodForEndDate(periodSeed, effectiveEndDate)));
   }
 
-  closePeriod(periodId: string, endDate: string, payoutDate: string): { closedPeriod: PayoutPeriod; outOfRangeAmount: number } {
+  closePeriod(periodId: string, endDate: string, payoutDate: string, employees: Employee[] = []): { closedPeriod: PayoutPeriod; outOfRangeAmount: number; newPeriod: PayoutPeriod | null } {
     if (!endDate) {
       throw new Error('Bitte ein Enddatum für die Auszahlung wählen.');
     }
@@ -226,7 +227,55 @@ export class PeriodsStore {
     };
 
     this.periods.set(this.periodsRepository.upsert(closedPeriod));
-    return { closedPeriod, outOfRangeAmount };
+
+    // Automatisch eine neue Periode anlegen
+    const newPeriodStartDate = nextMondayAfter(endDate);
+    const activeEmployees = employees.filter((e) => e.active);
+    let newPeriod: PayoutPeriod | null = null;
+
+    if (activeEmployees.length > 0) {
+      const newPeriodId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const carryOver = roundCurrency(Math.max(0, closedPeriod.remainder));
+      newPeriod = buildPeriod(
+        {
+          id: newPeriodId,
+          totalTip: carryOver,
+          carryOverIncluded: carryOver,
+          startDate: newPeriodStartDate,
+          endDate: null,
+          payoutDate: null,
+          previousPeriodId: closedPeriod.id,
+        },
+        closedPeriod,
+      );
+
+      const shares = buildSharesForPeriod(newPeriodId, activeEmployees, carryOver);
+      const recalculated = recalculateShares(newPeriod, shares);
+      newPeriod = {
+        ...newPeriod,
+        totalAdjustedFactor: recalculated.totalAdjustedFactor,
+        controlSum: recalculated.controlSum,
+        remainder: recalculated.remainder,
+      };
+
+      this.periods.set(this.periodsRepository.upsert(newPeriod));
+      this.sharesRepository.saveForPeriod(newPeriodId, recalculated.shares);
+
+      // Übertrag als eigene Einzahlung buchen, wenn > 0
+      if (carryOver > 0) {
+        const carryOverDeposit: TipDeposit = {
+          id: `${newPeriodId}-carryover-${Date.now()}`,
+          periodId: newPeriodId,
+          amount: carryOver,
+          date: newPeriodStartDate,
+          description: 'Übertrag',
+          createdAt: new Date().toISOString(),
+        };
+        this.depositsRepository.add(carryOverDeposit);
+      }
+    }
+
+    return { closedPeriod, outOfRangeAmount, newPeriod };
   }
 
   payoutEmployeeFromOpenPeriod(periodId: string, employeeId: string, date: string, description?: string): number {

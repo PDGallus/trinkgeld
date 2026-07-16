@@ -179,7 +179,8 @@ export class DashboardComponent {
     const period = this.currentPeriod();
     if (!period) return;
     const today = format(new Date(), 'yyyy-MM-dd');
-    this.periodsStore.closePeriod(period.id, today, today);
+    const employees = this.employeesStore.employees();
+    this.periodsStore.closePeriod(period.id, today, today, employees);
     this.isPayoutSheetOpen.set(false);
   }
 

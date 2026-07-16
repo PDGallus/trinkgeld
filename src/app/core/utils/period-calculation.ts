@@ -151,6 +151,21 @@ export function recalculateShares(
   };
 }
 
+export function nextMondayAfter(endDateIso: string): string {
+  // Parse date parts directly to avoid timezone shifts
+  const [year, month, day] = endDateIso.split('-').map(Number);
+  if (!year || !month || !day) {
+    return endDateIso;
+  }
+  // Use UTC date to get correct day-of-week regardless of local timezone
+  const end = new Date(Date.UTC(year, month - 1, day));
+  // day 0 = Sunday, day 1 = Monday … day 6 = Saturday
+  const dayOfWeek = end.getUTCDay();
+  const daysUntilMonday = dayOfWeek === 0 ? 1 : 8 - dayOfWeek;
+  const next = new Date(Date.UTC(year, month - 1, day + daysUntilMonday));
+  return next.toISOString().slice(0, 10);
+}
+
 export function buildPeriod(
   input: {
     id: string;

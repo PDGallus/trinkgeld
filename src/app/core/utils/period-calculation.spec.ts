@@ -3,6 +3,7 @@ import {
   buildSharesForPeriod,
   calculateAdjustedFactor,
   calculateTrend,
+  nextMondayAfter,
   recalculateShares,
 } from './period-calculation';
 
@@ -63,5 +64,27 @@ describe('period-calculation', () => {
     const trend = calculateTrend(150, 100);
     expect(trend.percent).toBe(50);
     expect(trend.icon).toBe('up');
+  });
+
+  describe('nextMondayAfter', () => {
+    it('returns the next Monday for a Saturday', () => {
+      // 2026-03-28 is a Saturday → next Monday is 2026-03-30
+      expect(nextMondayAfter('2026-03-28')).toBe('2026-03-30');
+    });
+
+    it('returns the next Monday for a Sunday (day after)', () => {
+      // 2026-07-05 is a Sunday → next Monday is 2026-07-06
+      expect(nextMondayAfter('2026-07-05')).toBe('2026-07-06');
+    });
+
+    it('returns the next Monday for a Monday (7 days later)', () => {
+      // 2026-07-06 is a Monday → next Monday is 2026-07-13
+      expect(nextMondayAfter('2026-07-06')).toBe('2026-07-13');
+    });
+
+    it('returns the next Monday for a Wednesday', () => {
+      // 2026-07-08 is a Wednesday → next Monday is 2026-07-13
+      expect(nextMondayAfter('2026-07-08')).toBe('2026-07-13');
+    });
   });
 });

@@ -12,7 +12,7 @@
  */
 
 import { test, expect, Page } from '@playwright/test';
-import { clearStorage, goto, seedOpenPeriod, sheetOpen } from './helpers/storage';
+import { clearStorage, goto, seedDeposits, seedEmployees, seedOpenPeriod, sheetOpen } from './helpers/storage';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -159,6 +159,50 @@ test.describe('Full user flow', () => {
     } else {
       await expect(noDeposits).toBeVisible();
     }
+  });
+
+  test('period transition: closing a period automatically creates a new open period', async ({ page }) => {
+    // ── Setup: seed employees and open period with deposits ───────────────
+    await seedEmployees(page, [
+      { id: 'emp-a', name: 'Anna Vollzeit', weeklyHours: 40 },
+      { id: 'emp-b', name: 'Bea Teilzeit', weeklyHours: 20 },
+    ]);
+
+    // Seed an open period with deposits that will produce a remainder
+    await seedOpenPeriod(page, { id: 'period-transition', startDate: '2026-03-01', totalTip: 105 });
+    await seedDeposits(page, [
+      { id: 'dep-1', periodId: 'period-transition', amount: 105, date: '2026-03-10' },
+    ]);
+
+    await goto(page, '/dashboard');
+    await expect(page.locator('.dashboard-main')).toBeVisible();
+
+    // Verify the open period is shown
+    await expect(page.locator('.summary-amount')).toBeVisible();
+
+    // ── Open payout sheet and submit ──────────────────────────────────────
+    await page.locator('.action-card', { hasText: 'Auszahlung vorbereiten' }).tap();
+    const payoutSheet = page.locator('app-action-sheet').nth(1);
+    await expect(sheetOpen(payoutSheet)).toBeVisible();
+
+    await payoutSheet.locator('.payout-submit-btn').tap();
+    await expect(sheetOpen(payoutSheet)).not.toBeVisible();
+
+    // ── After payout: a new open period must exist ────────────────────────
+    // The dashboard should still show a current period (the new one)
+    await expect(page.locator('.summary-amount')).toBeVisible();
+
+    // Deposits button must be enabled (new period is open)
+    await page.locator('.action-card', { hasText: 'Trinkgeld einzahlen' }).tap();
+    const depositSheet = page.locator('app-action-sheet').first();
+    await expect(sheetOpen(depositSheet)).toBeVisible();
+    await depositSheet.locator('button', { hasText: 'Abbrechen' }).tap();
+    await expect(sheetOpen(depositSheet)).not.toBeVisible();
+
+    // ── Archiv must contain exactly one closed period ─────────────────────
+    await page.locator('app-bottom-nav button[routerlink="/archiv"]').tap();
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('.period-card')).toHaveCount(1);
   });
 
   test('team: reactivating an inactive employee changes status dot', async ({ page }) => {
