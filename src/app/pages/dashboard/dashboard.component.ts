@@ -1,19 +1,19 @@
-import { Component, ChangeDetectionStrategy, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PeriodsStore } from '../../core/stores/periods.store';
 import { EmployeesStore } from '../../core/stores/employees.store';
-import { PeriodDetailStore } from '../../core/stores/period-detail.store';
 import { TipDepositsLocalStorageRepository } from '../../core/repositories/tip-deposits-local-storage.repository';
-import { ActionSheetComponent } from '../../shared/components/action-sheet/action-sheet.component';
+import { DepositSheetComponent } from './deposit-sheet/deposit-sheet.component';
+import { PayoutSheetComponent } from './payout-sheet/payout-sheet.component';
 import { BackupService } from '../../core/services/backup.service';
-import { PayoutShare, TipDeposit } from '../../core/models';
+import { TipDeposit } from '../../core/models';
 import { format, isToday, isYesterday } from 'date-fns';
 import { de } from 'date-fns/locale';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, ActionSheetComponent],
+  imports: [CommonModule, DepositSheetComponent, PayoutSheetComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,7 +21,6 @@ import { de } from 'date-fns/locale';
 export class DashboardComponent {
   private readonly periodsStore = inject(PeriodsStore);
   private readonly employeesStore = inject(EmployeesStore);
-  private readonly periodDetailStore = inject(PeriodDetailStore);
   private readonly depositsRepo = inject(TipDepositsLocalStorageRepository);
   private readonly backupService = inject(BackupService);
 
@@ -60,32 +59,10 @@ export class DashboardComponent {
     return deposits.slice(0, 5);
   });
 
-  // --- Deposit Action Sheet ---
   readonly isDepositSheetOpen = signal(false);
-  private readonly depositEuros = signal('');
-  readonly depositCents = signal<string | null>(null);
-
-  readonly depositAmount = computed(() => {
-    const euros = this.depositEuros() === '' ? 0 : parseInt(this.depositEuros(), 10);
-    const cents = this.depositCents();
-    const centsValue = cents === null ? 0 : parseInt(cents.padEnd(2, '0'), 10);
-    return euros + centsValue / 100;
-  });
-
-  readonly depositDisplay = computed(() => {
-    const euros = this.depositEuros() === '' ? 0 : parseInt(this.depositEuros(), 10);
-    const eurosFormatted = euros.toLocaleString('de-DE');
-    const cents = this.depositCents();
-    return cents === null ? eurosFormatted : `${eurosFormatted},${cents}`;
-  });
-
-  readonly afterDepositAmount = computed(() => this.totalTip() + this.depositAmount());
-
-  readonly todaySubtitle = format(new Date(), "'Heute,' dd. MMMM yyyy", { locale: de });
+  readonly isPayoutSheetOpen = signal(false);
 
   openDepositSheet(): void {
-    this.depositEuros.set('');
-    this.depositCents.set(null);
     this.isDepositSheetOpen.set(true);
   }
 
@@ -93,110 +70,7 @@ export class DashboardComponent {
     this.isDepositSheetOpen.set(false);
   }
 
-  // No focusable <input> backs the deposit amount, so listening on the document
-  // (instead of binding to an element) lets desktop users type digits without
-  // ever triggering the mobile soft keyboard.
-  @HostListener('document:keydown', ['$event'])
-  onDepositKeydown(event: KeyboardEvent): void {
-    if (!this.isDepositSheetOpen()) return;
-    if (event.key >= '0' && event.key <= '9') {
-      event.preventDefault();
-      this.onNumPad(event.key);
-    } else if (event.key === ',' || event.key === '.') {
-      event.preventDefault();
-      this.onNumPad(',');
-    } else if (event.key === 'Backspace') {
-      event.preventDefault();
-      this.onNumPad('backspace');
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      if (this.depositAmount() > 0) this.submitDeposit();
-    }
-  }
-
-  onNumPad(key: string): void {
-    if (key === 'backspace') {
-      const cents = this.depositCents();
-      if (cents !== null) {
-        this.depositCents.set(cents.length > 0 ? cents.slice(0, -1) : null);
-      } else {
-        this.depositEuros.update(d => d.slice(0, -1));
-      }
-      return;
-    }
-    if (key === ',') {
-      if (this.depositCents() === null) this.depositCents.set('');
-      return;
-    }
-    if (this.depositCents() !== null) {
-      if (this.depositCents()!.length >= 2) return;
-      this.depositCents.update(d => (d ?? '') + key);
-      return;
-    }
-    const current = this.depositEuros();
-    if (current.length >= 6) return;
-    if (current === '' && key === '0') return;
-    this.depositEuros.update(d => d + key);
-  }
-
-  submitDeposit(): void {
-    const period = this.currentPeriod();
-    const amount = this.depositAmount();
-    if (!period || amount <= 0) return;
-    const today = format(new Date(), 'yyyy-MM-dd');
-    this.periodsStore.addDepositToPeriod(period.id, amount, today);
-    this.isDepositSheetOpen.set(false);
-  }
-
-  // --- Payout Action Sheet ---
-  readonly isPayoutSheetOpen = signal(false);
-  readonly expandedEmployeeId = signal<string | null>(null);
-
-  readonly payoutPeriod = this.periodDetailStore.period;
-  readonly payoutShares = this.periodDetailStore.shares;
-  readonly payoutEmployees = this.periodDetailStore.employees;
-
-  readonly payoutRows = computed(() => {
-    const employees = this.payoutEmployees();
-    const shares = this.payoutShares();
-    const period = this.payoutPeriod();
-
-    return shares
-      .map((share, index) => {
-        const employee = employees.find(e => e.id === share.employeeId);
-        if (!employee) return null;
-        return {
-          share,
-          employee,
-          totalHours: Math.round(employee.weeklyHours * (period?.weeks ?? 1) * 10) / 10,
-          employmentType: this.getEmploymentType(employee.weeklyHours),
-          initials: this.getInitials(employee.name),
-          colorIndex: index % 3,
-        };
-      })
-      .filter((row): row is NonNullable<typeof row> => row !== null)
-      .sort((a, b) => b.employee.weeklyHours - a.employee.weeklyHours);
-  });
-
-  readonly payoutTotal = computed(() => this.payoutPeriod()?.carryOverIncluded ?? 0);
-  readonly payoutControlSum = computed(() => this.payoutPeriod()?.controlSum ?? 0);
-  readonly payoutRemainder = computed(() => this.payoutPeriod()?.remainder ?? 0);
-
-  readonly payoutDateRange = computed(() => {
-    const period = this.payoutPeriod();
-    if (!period) return '';
-    const start = format(new Date(period.startDate), 'dd. MMM', { locale: de });
-    const end = format(new Date(), 'dd. MMM yyyy', { locale: de });
-    return `${start} – ${end}`;
-  });
-
   openPayoutSheet(): void {
-    const period = this.currentPeriod();
-    if (period) {
-      this.periodDetailStore.setPeriodId(period.id);
-      this.periodDetailStore.load();
-    }
-    this.expandedEmployeeId.set(null);
     this.isPayoutSheetOpen.set(true);
   }
 
@@ -204,25 +78,6 @@ export class DashboardComponent {
     this.isPayoutSheetOpen.set(false);
   }
 
-  togglePayoutEmployee(employeeId: string): void {
-    this.expandedEmployeeId.update(id => id === employeeId ? null : employeeId);
-  }
-
-  adjustSickWeeks(employeeId: string, share: PayoutShare, delta: number): void {
-    const next = Math.max(0, share.sickUnits + delta);
-    this.periodDetailStore.updateShare(employeeId, { sickUnits: next });
-  }
-
-  submitPayout(): void {
-    const period = this.currentPeriod();
-    if (!period) return;
-    const today = format(new Date(), 'yyyy-MM-dd');
-    const employees = this.employeesStore.employees();
-    this.periodsStore.closePeriod(period.id, today, today, employees);
-    this.isPayoutSheetOpen.set(false);
-  }
-
-  // --- Shared Helpers ---
   getDepositLabel(deposit: TipDeposit): string {
     if (deposit.description) return deposit.description;
     if (deposit.id.includes('-employee-exit-')) return 'Austrittszahlung';
@@ -261,24 +116,6 @@ export class DashboardComponent {
 
   formatCurrency(value: number): string {
     return value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-
-  formatHours(hours: number): string {
-    return hours.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  }
-
-  formatFactor(factor: number): string {
-    return factor.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
-  }
-
-  private getEmploymentType(weeklyHours: number): string {
-    if (weeklyHours >= 35) return 'Vollzeit';
-    if (weeklyHours >= 15) return 'Teilzeit';
-    return 'Aushilfe';
-  }
-
-  private getInitials(name: string): string {
-    return name.split(' ').slice(0, 2).map(p => p[0] ?? '').join('').toUpperCase();
   }
 
   // --- Export / Import ---

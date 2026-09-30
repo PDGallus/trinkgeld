@@ -1,0 +1,53 @@
+<app-action-sheet
+  [isOpen]="isOpen()"
+  [subtitle]="todaySubtitle"
+  title="Trinkgeld einzahlen"
+  (closed)="closed.emit()">
+
+  <!-- Betrag-Anzeige -->
+  <div class="deposit-amount-display">
+    <p class="deposit-amount-label">Eingabebetrag</p>
+    <div class="deposit-amount-value-wrapper">
+      <span class="deposit-amount-value">{{ depositDisplay() }}</span>
+      <span class="deposit-amount-currency">€</span>
+    </div>
+  </div>
+
+  <!-- Numpad -->
+  <div class="numpad-grid">
+    @for (key of ['1','2','3','4','5','6','7','8','9',',','0','backspace']; track key) {
+      <button
+        class="numpad-key"
+        [class.numpad-key--muted]="key === ',' && depositCents() !== null"
+        [class.numpad-key--delete]="key === 'backspace'"
+        (click)="onNumPad(key)">
+        @if (key === 'backspace') {
+          <span class="material-symbols-outlined">backspace</span>
+        } @else {
+          {{ key }}
+        }
+      </button>
+    }
+  </div>
+
+  <!-- Zusammenfassung & Bestätigen -->
+  <div class="deposit-summary">
+    <div class="deposit-summary-card">
+      <div>
+        <p class="deposit-summary-label">Aktueller Topf</p>
+        <p class="deposit-summary-value">{{ formatCurrency(totalTip()) }} €</p>
+      </div>
+      <div class="deposit-summary-right">
+        <p class="deposit-summary-label deposit-summary-label--primary">Nach Einzahlung</p>
+        <p class="deposit-summary-value deposit-summary-value--primary">{{ formatCurrency(afterDepositAmount()) }} €</p>
+      </div>
+    </div>
+    <button
+      class="deposit-submit-btn"
+      [disabled]="depositAmount() <= 0"
+      (click)="submitDeposit()">
+      Einzahlen
+    </button>
+  </div>
+
+</app-action-sheet>

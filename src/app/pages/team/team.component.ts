@@ -1,4 +1,4 @@
-import { Component, signal, computed } from '@angular/core';
+import { Component, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { EmployeesStore } from '../../core/stores/employees.store';
 import { PeriodsStore } from '../../core/stores/periods.store';
@@ -11,9 +11,16 @@ import { CalendarComponent } from '../../shared/components/calendar/calendar.com
 @Component({
   selector: 'app-team-page',
   standalone: true,
-  imports: [CommonModule, ActionSheetComponent, TextInputComponent, NumberInputComponent, CalendarComponent],
+  imports: [
+    CommonModule,
+    ActionSheetComponent,
+    TextInputComponent,
+    NumberInputComponent,
+    CalendarComponent,
+  ],
   templateUrl: './team.component.html',
-  styleUrls: ['./team.component.css']
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrls: ['./team.component.css'],
 })
 export class TeamComponent {
   isAddEmployeeSheetOpen = signal(false);
@@ -29,17 +36,29 @@ export class TeamComponent {
   editingEmployee = computed(() => {
     const id = this.editingEmployeeId();
     if (!id) return null;
-    return this.employeesStore.employees().find(e => e.id === id) || null;
+    return this.employeesStore.employees().find((e) => e.id === id) || null;
   });
 
-  sheetTitle = computed(() => this.editingEmployeeId() ? 'Mitarbeiter bearbeiten' : 'Mitarbeiter hinzufügen');
-  submitLabel = computed(() => this.editingEmployeeId() ? 'Änderungen speichern' : 'Mitarbeiter hinzufügen');
+  sheetTitle = computed(() =>
+    this.editingEmployeeId() ? 'Mitarbeiter bearbeiten' : 'Mitarbeiter hinzufügen',
+  );
+  submitLabel = computed(() =>
+    this.editingEmployeeId() ? 'Änderungen speichern' : 'Mitarbeiter hinzufügen',
+  );
 
-  constructor(public employeesStore: EmployeesStore, public periodsStore: PeriodsStore) { }
+  constructor(
+    public employeesStore: EmployeesStore,
+    public periodsStore: PeriodsStore,
+  ) {}
 
   getInitials(name: string): string {
     if (!name) return '??';
-    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+    return name
+      .split(' ')
+      .map((n) => n[0])
+      .join('')
+      .substring(0, 2)
+      .toUpperCase();
   }
 
   openEmployeeSheet(employee?: Employee): void {
@@ -114,7 +133,12 @@ export class TeamComponent {
         this.employeesStore.setEmployeeResigned(employee.id, date.toISOString());
         const currentPeriod = this.periodsStore.currentPeriod();
         if (currentPeriod) {
-          this.periodsStore.payoutEmployeeFromOpenPeriod(currentPeriod.id, employee.id, date.toISOString(), `Austritt ${employee.name}`);
+          this.periodsStore.payoutEmployeeFromOpenPeriod(
+            currentPeriod.id,
+            employee.id,
+            date.toISOString(),
+            `Austritt ${employee.name}`,
+          );
         }
       }
       this.closeEmployeeSheet();

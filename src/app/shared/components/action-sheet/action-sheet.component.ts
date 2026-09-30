@@ -1,4 +1,15 @@
-import { Component, input, output, ElementRef, viewChild, effect, Inject, OnDestroy, HostListener } from '@angular/core';
+import {
+  Component,
+  input,
+  output,
+  ElementRef,
+  viewChild,
+  effect,
+  Inject,
+  OnDestroy,
+  HostListener,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
 
 @Component({
@@ -6,7 +17,8 @@ import { CommonModule, DOCUMENT } from '@angular/common';
   standalone: true,
   imports: [CommonModule],
   templateUrl: './action-sheet.component.html',
-  styleUrls: ['./action-sheet.component.css']
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrls: ['./action-sheet.component.css'],
 })
 export class ActionSheetComponent implements OnDestroy {
   isOpen = input<boolean>(false);

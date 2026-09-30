@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
 @Component({
@@ -6,7 +6,8 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   standalone: true,
   imports: [RouterLink, RouterLinkActive],
   templateUrl: './bottom-nav.component.html',
-  styleUrls: ['./bottom-nav.component.css']
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrls: ['./bottom-nav.component.css'],
 })
 export class BottomNavComponent {
   // Logic to handle potential dynamic nav items can go here later

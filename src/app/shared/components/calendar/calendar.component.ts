@@ -1,4 +1,12 @@
-import { Component, EventEmitter, Input, Output, signal, computed } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  signal,
+  computed,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   addMonths,
@@ -10,7 +18,7 @@ import {
   addDays,
   isSameMonth,
   isSameDay,
-  format
+  format,
 } from 'date-fns';
 import { de } from 'date-fns/locale';
 
@@ -26,7 +34,8 @@ interface CalendarDay {
   standalone: true,
   imports: [CommonModule],
   templateUrl: './calendar.component.html',
-  styleUrls: ['./calendar.component.css']
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrls: ['./calendar.component.css'],
 })
 export class CalendarComponent {
   @Input() set selectedDate(date: Date | null) {
@@ -64,7 +73,7 @@ export class CalendarComponent {
         date: day,
         isCurrentMonth: isSameMonth(day, monthStart),
         isSelected: currentSelected ? isSameDay(day, currentSelected) : false,
-        isToday: isSameDay(day, today)
+        isToday: isSameDay(day, today),
       });
       day = addDays(day, 1);
     }
@@ -72,11 +81,11 @@ export class CalendarComponent {
   });
 
   prevMonth() {
-    this.currentMonth.update(d => subMonths(d, 1));
+    this.currentMonth.update((d) => subMonths(d, 1));
   }
 
   nextMonth() {
-    this.currentMonth.update(d => addMonths(d, 1));
+    this.currentMonth.update((d) => addMonths(d, 1));
   }
 
   selectDate(day: CalendarDay) {

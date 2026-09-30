@@ -1,4 +1,4 @@
-import { Component, input, model } from '@angular/core';
+import { Component, input, model, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
   selector: 'app-text-input',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="form-group">
       @if (label()) {
@@ -26,7 +27,7 @@ import { FormsModule } from '@angular/forms';
         }
       </div>
     </div>
-  `
+  `,
 })
 export class TextInputComponent {
   label = input<string>('');
@@ -38,6 +39,6 @@ export class TextInputComponent {
 
   onBlur(): void {
     const currentVal = this.value();
-      this.value.set(currentVal.trim());
+    this.value.set(currentVal.trim());
   }
 }
