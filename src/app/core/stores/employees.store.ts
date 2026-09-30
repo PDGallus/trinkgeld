@@ -48,7 +48,7 @@ export class EmployeesStore {
     return normalized;
   }
 
-  addEmployee(dto: { name: string; weeklyHours: number; baseFactor: number }): void {
+  addEmployee(dto: { name: string; weeklyHours: number; baseFactor: number; entryDate?: string }): void {
     const now = new Date().toISOString();
     const employee: Employee = {
       id: this.generateId(),
@@ -56,6 +56,7 @@ export class EmployeesStore {
       weeklyHours: dto.weeklyHours,
       baseFactor: dto.baseFactor,
       active: true,
+      entryDate: dto.entryDate ?? null,
       createdAt: now,
       updatedAt: now,
     };

@@ -8,6 +8,7 @@ import {
   calculateAdjustedFactor,
   calculateTipPerWeek,
   calculateTrend,
+  calculateWeeksAbsentFromLateEntry,
   calculateWeeksFromDateRange,
   recalculateShares,
   sanitizeNumber,
@@ -53,15 +54,17 @@ export class PeriodDetailStore {
 
     if (period) {
       const periodId = period.id;
+      const effectiveEnd = this.effectiveEndDateIso(period);
       for (const employee of activeEmployees) {
         const hasShare = shares.some((share) => share.employeeId === employee.id);
         if (!hasShare) {
+          const weeksAbsent = calculateWeeksAbsentFromLateEntry(employee.entryDate, period.startDate, effectiveEnd, period.weeks);
           shares.push({
             id: `${periodId}-${employee.id}-${shares.length}`,
             periodId,
             employeeId: employee.id,
             sickUnits: 0,
-            adjustedFactor: employee.baseFactor,
+            adjustedFactor: calculateAdjustedFactor(employee.baseFactor, period.weeks, weeksAbsent),
             amount: 0,
           });
         }
@@ -123,9 +126,10 @@ export class PeriodDetailStore {
     if (field === 'startDate' || field === 'endDate') {
       nextShares = nextShares.map((share) => {
         const employee = this.employees().find((item) => item.id === share.employeeId);
+        const weeksAbsent = calculateWeeksAbsentFromLateEntry(employee?.entryDate, next.startDate, effectiveEndDate, next.weeks);
         return {
           ...share,
-          adjustedFactor: calculateAdjustedFactor(employee?.baseFactor ?? share.adjustedFactor, next.weeks, share.sickUnits),
+          adjustedFactor: calculateAdjustedFactor(employee?.baseFactor ?? share.adjustedFactor, next.weeks, share.sickUnits + weeksAbsent),
         };
       });
     }
@@ -151,6 +155,7 @@ export class PeriodDetailStore {
     }
 
     const employee = this.employees().find((item) => item.id === employeeId);
+    const effectiveEnd = this.effectiveEndDateIso(currentPeriod);
 
     const nextShares = this.shares().map((share) => {
       if (share.employeeId !== employeeId) {
@@ -158,7 +163,8 @@ export class PeriodDetailStore {
       }
 
       const nextSickUnits = Math.max(0, sanitizeNumber(partial.sickUnits ?? share.sickUnits, share.sickUnits));
-      const nextAdjustedFactor = calculateAdjustedFactor(employee?.baseFactor ?? share.adjustedFactor, currentPeriod.weeks, nextSickUnits);
+      const weeksAbsent = calculateWeeksAbsentFromLateEntry(employee?.entryDate, currentPeriod.startDate, effectiveEnd, currentPeriod.weeks);
+      const nextAdjustedFactor = calculateAdjustedFactor(employee?.baseFactor ?? share.adjustedFactor, currentPeriod.weeks, nextSickUnits + weeksAbsent);
 
       return {
         ...share,

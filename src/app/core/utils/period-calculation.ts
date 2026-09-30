@@ -83,6 +83,28 @@ export function calculateWeeksFromDateRange(startDate: string, endDate: string):
   return Math.max(1, Math.ceil(daysInclusive / 7));
 }
 
+export function calculateWeeksAbsentFromLateEntry(
+  entryDate: string | null | undefined,
+  periodStartDate: string,
+  periodEffectiveEndDate: string,
+  periodWeeks: number,
+): number {
+  if (!entryDate) {
+    return 0;
+  }
+
+  const entryIso = entryDate.slice(0, 10);
+  if (entryIso <= periodStartDate) {
+    return 0;
+  }
+  if (entryIso > periodEffectiveEndDate) {
+    return periodWeeks;
+  }
+
+  const weeksPresent = calculateWeeksFromDateRange(entryIso, periodEffectiveEndDate);
+  return Math.max(0, periodWeeks - weeksPresent);
+}
+
 export function deriveStartDateFromEndAndWeeks(endDate: string, weeks: number): string {
   const end = parseISO(endDate);
   if (!isValid(end)) {

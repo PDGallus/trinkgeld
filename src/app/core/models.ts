@@ -9,6 +9,7 @@ export interface Employee {
   active: boolean;
   inactiveDate?: string | null;
   isResigned?: boolean;
+  entryDate?: string | null;
   createdAt: string;
   updatedAt: string;
 }

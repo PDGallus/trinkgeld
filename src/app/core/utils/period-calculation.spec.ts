@@ -3,6 +3,7 @@ import {
   buildSharesForPeriod,
   calculateAdjustedFactor,
   calculateTrend,
+  calculateWeeksAbsentFromLateEntry,
   nextMondayAfter,
   recalculateShares,
 } from './period-calculation';
@@ -64,6 +65,24 @@ describe('period-calculation', () => {
     const trend = calculateTrend(150, 100);
     expect(trend.percent).toBe(50);
     expect(trend.icon).toBe('up');
+  });
+
+  describe('calculateWeeksAbsentFromLateEntry', () => {
+    it('returns 0 when there is no entry date', () => {
+      expect(calculateWeeksAbsentFromLateEntry(undefined, '2026-03-01', '2026-03-28', 4)).toBe(0);
+    });
+
+    it('returns 0 when entry date is on or before the period start', () => {
+      expect(calculateWeeksAbsentFromLateEntry('2026-03-01T00:00:00.000Z', '2026-03-01', '2026-03-28', 4)).toBe(0);
+    });
+
+    it('returns the number of whole weeks missed before a late entry', () => {
+      expect(calculateWeeksAbsentFromLateEntry('2026-03-15T00:00:00.000Z', '2026-03-01', '2026-03-28', 4)).toBe(2);
+    });
+
+    it('caps at the total period weeks when entry is after the period ends', () => {
+      expect(calculateWeeksAbsentFromLateEntry('2026-04-01T00:00:00.000Z', '2026-03-01', '2026-03-28', 4)).toBe(4);
+    });
   });
 
   describe('nextMondayAfter', () => {

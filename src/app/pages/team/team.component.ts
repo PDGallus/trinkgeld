@@ -21,6 +21,7 @@ export class TeamComponent {
 
   newEmployeeName = signal<string>('');
   newEmployeeHours = signal<number | null>(null);
+  newEmployeeEntryDate = signal<Date>(new Date());
 
   flowMode = signal<'none' | 'pause' | 'exit'>('none');
   selectedPauseDate = signal<Date | null>(new Date());
@@ -50,6 +51,7 @@ export class TeamComponent {
       this.editingEmployeeId.set(null);
       this.newEmployeeName.set('');
       this.newEmployeeHours.set(null);
+      this.newEmployeeEntryDate.set(new Date());
     }
     this.isAddEmployeeSheetOpen.set(true);
   }
@@ -59,6 +61,7 @@ export class TeamComponent {
     this.editingEmployeeId.set(null);
     this.newEmployeeName.set('');
     this.newEmployeeHours.set(null);
+    this.newEmployeeEntryDate.set(new Date());
     this.flowMode.set('none');
   }
 
@@ -79,7 +82,8 @@ export class TeamComponent {
       this.employeesStore.addEmployee({
         name: name,
         weeklyHours: hours,
-        baseFactor: 1
+        baseFactor: hours / 40,
+        entryDate: this.newEmployeeEntryDate().toISOString(),
       });
     }
 
