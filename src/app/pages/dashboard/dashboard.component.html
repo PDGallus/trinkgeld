@@ -160,7 +160,7 @@
     @for (key of ['1','2','3','4','5','6','7','8','9',',','0','backspace']; track key) {
       <button
         class="numpad-key"
-        [class.numpad-key--muted]="key === ','"
+        [class.numpad-key--muted]="key === ',' && depositCents() !== null"
         [class.numpad-key--delete]="key === 'backspace'"
         (click)="onNumPad(key)">
         @if (key === 'backspace') {

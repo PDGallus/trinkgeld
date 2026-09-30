@@ -2,6 +2,11 @@ import { Routes } from '@angular/router';
 
 export const routes: Routes = [
   {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: 'dashboard'
+  },
+  {
     path: 'dashboard',
     loadComponent: () => import('./pages/dashboard/dashboard.component').then(m => m.DashboardComponent)
   },
@@ -12,5 +17,9 @@ export const routes: Routes = [
   {
     path: 'archiv',
     loadComponent: () => import('./pages/archiv/archiv.component').then(m => m.ArchivComponent)
+  },
+  {
+    path: '**',
+    redirectTo: 'dashboard'
   }
 ];

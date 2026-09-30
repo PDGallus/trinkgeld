@@ -16,11 +16,11 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render prototype title', async () => {
+  it('should render the bottom navigation', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Trinkgeldkasse Prototyp');
+    expect(compiled.querySelector('app-bottom-nav')).toBeTruthy();
   });
 });

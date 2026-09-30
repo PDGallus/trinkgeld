@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, inject, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, HostListener, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PeriodsStore } from '../../core/stores/periods.store';
 import { EmployeesStore } from '../../core/stores/employees.store';
@@ -62,19 +62,21 @@ export class DashboardComponent {
 
   // --- Deposit Action Sheet ---
   readonly isDepositSheetOpen = signal(false);
-  private readonly depositDigits = signal('');
+  private readonly depositEuros = signal('');
+  readonly depositCents = signal<string | null>(null);
 
   readonly depositAmount = computed(() => {
-    const d = this.depositDigits();
-    return d.length === 0 ? 0 : parseInt(d, 10) / 100;
+    const euros = this.depositEuros() === '' ? 0 : parseInt(this.depositEuros(), 10);
+    const cents = this.depositCents();
+    const centsValue = cents === null ? 0 : parseInt(cents.padEnd(2, '0'), 10);
+    return euros + centsValue / 100;
   });
 
   readonly depositDisplay = computed(() => {
-    const d = this.depositDigits();
-    const padded = d.padStart(3, '0');
-    const intPart = parseInt(padded.slice(0, -2), 10);
-    const decPart = padded.slice(-2);
-    return intPart.toLocaleString('de-DE') + ',' + decPart;
+    const euros = this.depositEuros() === '' ? 0 : parseInt(this.depositEuros(), 10);
+    const eurosFormatted = euros.toLocaleString('de-DE');
+    const cents = this.depositCents();
+    return cents === null ? eurosFormatted : `${eurosFormatted},${cents}`;
   });
 
   readonly afterDepositAmount = computed(() => this.totalTip() + this.depositAmount());
@@ -82,7 +84,8 @@ export class DashboardComponent {
   readonly todaySubtitle = format(new Date(), "'Heute,' dd. MMMM yyyy", { locale: de });
 
   openDepositSheet(): void {
-    this.depositDigits.set('');
+    this.depositEuros.set('');
+    this.depositCents.set(null);
     this.isDepositSheetOpen.set(true);
   }
 
@@ -90,15 +93,50 @@ export class DashboardComponent {
     this.isDepositSheetOpen.set(false);
   }
 
+  // No focusable <input> backs the deposit amount, so listening on the document
+  // (instead of binding to an element) lets desktop users type digits without
+  // ever triggering the mobile soft keyboard.
+  @HostListener('document:keydown', ['$event'])
+  onDepositKeydown(event: KeyboardEvent): void {
+    if (!this.isDepositSheetOpen()) return;
+    if (event.key >= '0' && event.key <= '9') {
+      event.preventDefault();
+      this.onNumPad(event.key);
+    } else if (event.key === ',' || event.key === '.') {
+      event.preventDefault();
+      this.onNumPad(',');
+    } else if (event.key === 'Backspace') {
+      event.preventDefault();
+      this.onNumPad('backspace');
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (this.depositAmount() > 0) this.submitDeposit();
+    }
+  }
+
   onNumPad(key: string): void {
     if (key === 'backspace') {
-      this.depositDigits.update(d => d.slice(0, -1));
+      const cents = this.depositCents();
+      if (cents !== null) {
+        this.depositCents.set(cents.length > 0 ? cents.slice(0, -1) : null);
+      } else {
+        this.depositEuros.update(d => d.slice(0, -1));
+      }
       return;
     }
-    const current = this.depositDigits();
-    if (current.length >= 8) return;
+    if (key === ',') {
+      if (this.depositCents() === null) this.depositCents.set('');
+      return;
+    }
+    if (this.depositCents() !== null) {
+      if (this.depositCents()!.length >= 2) return;
+      this.depositCents.update(d => (d ?? '') + key);
+      return;
+    }
+    const current = this.depositEuros();
+    if (current.length >= 6) return;
     if (current === '' && key === '0') return;
-    this.depositDigits.update(d => d + key);
+    this.depositEuros.update(d => d + key);
   }
 
   submitDeposit(): void {
