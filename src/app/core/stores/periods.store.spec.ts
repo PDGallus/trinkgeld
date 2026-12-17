@@ -66,7 +66,7 @@ describe('PeriodsStore deposits', () => {
     expect(updated?.tipPerWeek).toBe(30);
 
     const shares = sharesRepository.getByPeriodId('p-open');
-    expect(shares.length).toHaveLength(2);
+    expect(shares).toHaveLength(2);
     expect(shares[0].amount + shares[1].amount).toBe(120);
 
     const deposits = depositsRepository.getByPeriodId('p-open');
@@ -137,7 +137,7 @@ describe('PeriodsStore deposits', () => {
     expect(updated?.tipPerWeek).toBe(25);
 
     const shares = sharesRepository.getByPeriodId('p-open');
-    expect(shares.length).toHaveLength(2);
+    expect(shares).toHaveLength(2);
     expect(shares[0].amount + shares[1].amount).toBe(100);
 
     const deposits = depositsRepository.getByPeriodId('p-open');
