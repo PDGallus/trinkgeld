@@ -1,5 +1,8 @@
 import { Component, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { format } from 'date-fns';
+import { DEFAULT_SETTINGS } from '../../core/defaults';
+import { calculateBaseFactorFromHours } from '../../core/utils/period-calculation';
 import { EmployeesStore } from '../../core/stores/employees.store';
 import { PeriodsStore } from '../../core/stores/periods.store';
 import { Employee } from '../../core/models';
@@ -89,20 +92,21 @@ export class TeamComponent {
     const hours = this.newEmployeeHours();
 
     if (!name || hours === null || hours < 0) return;
+    const baseFactor = calculateBaseFactorFromHours(hours, DEFAULT_SETTINGS.referenceWeeklyHours);
 
     const editId = this.editingEmployeeId();
     if (editId) {
       this.employeesStore.updateEmployee(editId, {
         name: name,
         weeklyHours: hours,
-        baseFactor: hours / 40,
+        baseFactor,
       });
     } else {
       this.employeesStore.addEmployee({
         name: name,
         weeklyHours: hours,
-        baseFactor: hours / 40,
-        entryDate: this.newEmployeeEntryDate().toISOString(),
+        baseFactor,
+        entryDate: format(this.newEmployeeEntryDate(), 'yyyy-MM-dd'),
       });
     }
 
