@@ -147,18 +147,19 @@ export class TeamComponent {
 
   confirmFlow(): void {
     const employee = this.editingEmployee();
-    const date = this.selectedPauseDate();
-    if (employee && date) {
+    const selectedDate = this.selectedPauseDate();
+    if (employee && selectedDate) {
+      const date = format(selectedDate, 'yyyy-MM-dd');
       if (this.flowMode() === 'pause') {
-        this.employeesStore.setEmployeeActive(employee.id, false, date.toISOString());
+        this.employeesStore.setEmployeeActive(employee.id, false, date);
       } else if (this.flowMode() === 'exit') {
-        this.employeesStore.setEmployeeResigned(employee.id, date.toISOString());
+        this.employeesStore.setEmployeeResigned(employee.id, date);
         const currentPeriod = this.periodsStore.currentPeriod();
         if (currentPeriod) {
           this.periodsStore.payoutEmployeeFromOpenPeriod(
             currentPeriod.id,
             employee.id,
-            date.toISOString(),
+            date,
             `Austritt ${employee.name}`,
           );
         }
