@@ -47,6 +47,10 @@
       <app-number-input label="Wochenstunden" placeholder="40" icon="schedule" [(value)]="newEmployeeHours">
       </app-number-input>
 
+      @if (formError(); as error) {
+      <p class="form-error" role="alert">{{ error }}</p>
+      }
+
       @if (flowMode() === 'none') {
 
       @if (!editingEmployeeId()) {
@@ -58,7 +62,7 @@
       }
 
       <div class="form-actions">
-        <button class="btn-primary-large" type="submit" [disabled]="!newEmployeeName() || newEmployeeHours() === null">
+        <button class="btn-primary-large" type="submit" [disabled]="!canSubmit()">
           {{ submitLabel() }}
         </button>
       </div>

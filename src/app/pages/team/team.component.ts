@@ -49,6 +49,25 @@ export class TeamComponent {
     this.editingEmployeeId() ? 'Änderungen speichern' : 'Mitarbeiter hinzufügen',
   );
 
+  /** Validierungsfehler des Formulars; null, solange es abgeschickt werden kann. */
+  formError = computed<string | null>(() => {
+    const name = this.newEmployeeName().trim();
+    const hours = this.newEmployeeHours();
+    if (!name || hours === null) return null;
+
+    const editId = this.editingEmployeeId();
+    const duplicate = this.employeesStore
+      .employees()
+      .some((e) => e.id !== editId && e.name.trim().toLowerCase() === name.toLowerCase());
+    if (duplicate) return 'Ein Mitarbeiter mit diesem Namen existiert bereits.';
+    if (hours <= 0) return 'Wochenstunden müssen größer als 0 sein.';
+    return null;
+  });
+
+  canSubmit = computed(
+    () => !!this.newEmployeeName().trim() && this.newEmployeeHours() !== null && !this.formError(),
+  );
+
   constructor(
     public employeesStore: EmployeesStore,
     public periodsStore: PeriodsStore,
@@ -88,10 +107,9 @@ export class TeamComponent {
   }
 
   submitEmployee(): void {
-    const name = this.newEmployeeName();
-    const hours = this.newEmployeeHours();
-
-    if (!name || hours === null || hours < 0) return;
+    if (!this.canSubmit()) return;
+    const name = this.newEmployeeName().trim();
+    const hours = this.newEmployeeHours()!;
     const baseFactor = calculateBaseFactorFromHours(hours, DEFAULT_SETTINGS.referenceWeeklyHours);
 
     const editId = this.editingEmployeeId();

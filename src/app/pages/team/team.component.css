@@ -199,6 +199,13 @@
     padding-top: 1rem;
   }
 
+  .form-error {
+    color: var(--error, #b3261e);
+    font-size: 0.875rem;
+    font-weight: 500;
+    margin: 0;
+  }
+
   .entry-date-hint {
     color: var(--on-surface-variant);
     font-size: 0.875rem;
