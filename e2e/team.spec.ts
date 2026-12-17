@@ -170,10 +170,11 @@ test.describe('Team management', () => {
 
     await sheet.locator('button.btn-secondary-large', { hasText: 'pausieren' }).tap();
 
-    await expect(sheet.locator('app-calendar')).toBeVisible();
+    await expect(sheet.locator('.pause-flow app-calendar')).toBeVisible();
 
     await sheet.locator('button.btn-secondary-large', { hasText: 'Abbrechen' }).tap();
-    await expect(sheet.locator('app-calendar')).not.toBeVisible();
+    // Back in the edit form: the pause flow is gone (the entry date calendar is visible again).
+    await expect(sheet.locator('.pause-flow')).not.toBeVisible();
   });
 
   test('exit flow shows calendar picker', async ({ page }) => {
@@ -208,6 +209,7 @@ test.describe('Team management', () => {
     const sheet = page.locator('app-action-sheet');
     // Wait for the form to appear (inner content, not the zero-dimension host)
     await expect(sheet.locator('.add-employee-form')).toBeVisible();
-    await expect(page).toHaveScreenshot('team-add-sheet.png');
+    // The calendar shows the current month, so mask it to keep the snapshot date-independent.
+    await expect(page).toHaveScreenshot('team-add-sheet.png', { mask: [sheet.locator('app-calendar')] });
   });
 });

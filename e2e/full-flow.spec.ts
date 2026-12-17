@@ -26,10 +26,10 @@ async function addEmployee(page: Page, name: string, hours: string) {
   await expect(sheetOpen(sheet)).not.toBeVisible();
 }
 
-// The numpad is cent-based: digits are appended as cents (e.g. 200 € → "20000").
-// Pass a whole-euro integer; the helper converts it to the required digit sequence.
+// The numpad enters whole euros first (e.g. 200 € → "200"); cents need the comma key.
+// Pass a whole-euro integer.
 async function enterNumpadAmount(page: Page, euros: number) {
-  const digits = Math.round(euros * 100).toString();
+  const digits = Math.round(euros).toString();
   for (const char of digits) {
     await page
       .locator(`.numpad-key:not(.numpad-key--delete):not(.numpad-key--muted)`, { hasText: char })
@@ -196,7 +196,7 @@ test.describe('Full user flow', () => {
     await page.locator('.action-card', { hasText: 'Trinkgeld einzahlen' }).tap();
     const depositSheet = page.locator('app-action-sheet').first();
     await expect(sheetOpen(depositSheet)).toBeVisible();
-    await depositSheet.locator('button', { hasText: 'Abbrechen' }).tap();
+    await depositSheet.locator('button.close-btn').tap();
     await expect(sheetOpen(depositSheet)).not.toBeVisible();
 
     // ── Archiv must contain exactly one closed period ─────────────────────

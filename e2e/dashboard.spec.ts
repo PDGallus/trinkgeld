@@ -67,13 +67,13 @@ test.describe('Dashboard', () => {
     const sheet = page.locator('app-action-sheet').first();
     await expect(sheetOpen(sheet)).toBeVisible();
 
-    // The numpad builds a cent-value: entering '1','2','5' yields display '1,25'
-    // (digits / 100 = 1.25 €).  To enter 125 € use five digits: '1','2','5','0','0'.
+    // The numpad enters whole euros first: '1','2','5' yields '125'.
+    // Cents are only entered after pressing the comma key.
     await sheet.locator('.numpad-key', { hasText: '1' }).tap();
     await sheet.locator('.numpad-key', { hasText: '2' }).tap();
     await sheet.locator('.numpad-key', { hasText: '5' }).tap();
 
-    await expect(sheet.locator('.deposit-amount-value')).toContainText('1,25');
+    await expect(sheet.locator('.deposit-amount-value')).toHaveText('125');
   });
 
   test('numpad backspace removes last digit', async ({ page }) => {
@@ -98,10 +98,8 @@ test.describe('Dashboard', () => {
     const sheet = page.locator('app-action-sheet').first();
     await expect(sheetOpen(sheet)).toBeVisible();
 
-    // 100 € = digit string '10000' (numpad is cent-based)
+    // 100 € = digits '1','0','0' (the numpad enters whole euros first)
     await sheet.locator('.numpad-key', { hasText: '1' }).tap();
-    await sheet.locator('.numpad-key', { hasText: '0' }).tap();
-    await sheet.locator('.numpad-key', { hasText: '0' }).tap();
     await sheet.locator('.numpad-key', { hasText: '0' }).tap();
     await sheet.locator('.numpad-key', { hasText: '0' }).tap();
 
