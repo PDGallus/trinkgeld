@@ -39,6 +39,34 @@ test.describe('Team management', () => {
     await expect(submitBtn).toBeDisabled();
   });
 
+  test('shows an error and blocks submit for a duplicate name', async ({ page }) => {
+    await seedEmployees(page, [{ id: 'emp-dup', name: 'Karl Braun', weeklyHours: 40 }]);
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+
+    await page.locator('button.fab').tap();
+    const sheet = page.locator('app-action-sheet');
+    await sheet.locator('app-text-input input').fill(' karl braun ');
+    await sheet.locator('app-number-input input').fill('40');
+
+    await expect(sheet.locator('.form-error')).toHaveText(
+      'Ein Mitarbeiter mit diesem Namen existiert bereits.',
+    );
+    await expect(sheet.locator('button.btn-primary-large')).toBeDisabled();
+  });
+
+  test('shows an error and blocks submit for 0 weekly hours', async ({ page }) => {
+    await page.locator('button.fab').tap();
+    const sheet = page.locator('app-action-sheet');
+    await sheet.locator('app-text-input input').fill('Null Stunden');
+    await sheet.locator('app-number-input input').fill('0');
+
+    await expect(sheet.locator('.form-error')).toHaveText(
+      'Wochenstunden müssen größer als 0 sein.',
+    );
+    await expect(sheet.locator('button.btn-primary-large')).toBeDisabled();
+  });
+
   // ── Edit employee ─────────────────────────────────────────────────────────
 
   test('edit existing employee name and hours', async ({ page }) => {
@@ -64,6 +92,29 @@ test.describe('Team management', () => {
     const card = page.locator('.employee-card', { hasText: 'Karl Braun Jr.' });
     await expect(card).toBeVisible();
     await expect(card).toContainText('35');
+  });
+
+  test('changing the entry date is recorded in the entry date log', async ({ page }) => {
+    await seedEmployees(page, [{ id: 'emp-date', name: 'Datum Tester', weeklyHours: 40 }]);
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+
+    const card = page.locator('.employee-card', { hasText: 'Datum Tester' });
+    const sheet = page.locator('app-action-sheet');
+
+    await card.tap();
+    await expect(sheet.locator('.entry-date-log')).not.toBeVisible();
+
+    // Pick the 1st of the displayed month (the employee has no entry date yet).
+    await sheet.locator('.day-cell:not(.not-current-month)').first().tap();
+    await sheet.locator('button.btn-primary-large').tap();
+    await expect(sheetOpen(sheet)).not.toBeVisible();
+
+    await card.tap();
+    const log = sheet.locator('.entry-date-log li');
+    await expect(log).toHaveCount(1);
+    await expect(log).toContainText('kein Datum');
+    await expect(log).toContainText(/→ 01\.\d{2}\.\d{4}/);
   });
 
   // ── Employee status (inactive) ────────────────────────────────────────────

@@ -165,6 +165,38 @@ test.describe('Dashboard', () => {
     await expect(sickValue).toHaveText('1');
   });
 
+  // ── Entry date change during the open period ─────────────────────────────
+
+  test('changing an entry date updates the existing share in the payout sheet', async ({ page }) => {
+    const openPayoutSheet = async () => {
+      await page.locator('.action-card', { hasText: 'Auszahlung vorbereiten' }).tap();
+      return page.locator('app-action-sheet').nth(1);
+    };
+    const amountOf = async (sheet: ReturnType<typeof page.locator>, name: string) => {
+      const text = await sheet
+        .locator('.payout-employee-card', { hasText: name })
+        .locator('.payout-card-amount')
+        .innerText();
+      return parseFloat(text.replace(/[^\d,]/g, '').replace(',', '.'));
+    };
+
+    // Opening the sheet materialises the shares of the open period.
+    const before = await amountOf(await openPayoutSheet(), 'Anna Müller');
+
+    // Anna now enters "today", i.e. in the last of the three period weeks.
+    await goto(page, '/team');
+    await page.locator('.employee-card', { hasText: 'Anna Müller' }).tap();
+    const teamSheet = page.locator('app-action-sheet');
+    await teamSheet.locator('.day-cell.today').tap();
+    await teamSheet.locator('button.btn-primary-large').tap();
+    await expect(sheetOpen(teamSheet)).not.toBeVisible();
+
+    await goto(page, '/dashboard');
+    const after = await amountOf(await openPayoutSheet(), 'Anna Müller');
+
+    expect(after).toBeLessThan(before);
+  });
+
   // ── No period state ───────────────────────────────────────────────────────
 
   test('payout sheet shows no-period message when no open period', async ({ page }) => {
