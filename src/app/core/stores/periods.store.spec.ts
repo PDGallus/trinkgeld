@@ -436,3 +436,58 @@ describe('PeriodsStore deposits', () => {
     expect(result.newPeriod!.startDate).toBe('2026-07-06');
   });
 });
+
+describe('PeriodsStore syncCurrentPeriodShares', () => {
+  const employee = (id: string, entryDate?: string): Employee => ({
+    id,
+    name: id,
+    weeklyHours: 40,
+    baseFactor: 1,
+    active: true,
+    entryDate,
+    createdAt: '2026-03-01T00:00:00.000Z',
+    updatedAt: '2026-03-01T00:00:00.000Z',
+  });
+
+  it('adds a missing share and applies a changed entry date to the open period', () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({});
+    const periodsRepository = TestBed.inject(PeriodsLocalStorageRepository);
+    const sharesRepository = TestBed.inject(SharesLocalStorageRepository);
+    const store = TestBed.inject(PeriodsStore);
+
+    periodsRepository.saveAll([
+      {
+        id: 'p-open',
+        totalTip: 1000,
+        carryOverIncluded: 1000,
+        startDate: '2026-03-01',
+        endDate: '2026-03-28',
+        weeks: 4,
+        payoutDate: null,
+        tipPerWeek: 250,
+        trendPercent: 0,
+        trendIcon: 'steady',
+        totalAdjustedFactor: 1,
+        controlSum: 1000,
+        remainder: 0,
+        createdAt: '2026-03-01T00:00:00.000Z',
+        updatedAt: '2026-03-01T00:00:00.000Z',
+      },
+    ]);
+    sharesRepository.saveAll([
+      { id: 's1', periodId: 'p-open', employeeId: 'a', sickUnits: 0, adjustedFactor: 1, amount: 1000 },
+    ]);
+    store.loadFromLocalStorage();
+
+    store.syncCurrentPeriodShares([employee('a'), employee('b', '2026-03-15')]);
+
+    const shares = sharesRepository.getByPeriodId('p-open');
+    expect(shares).toHaveLength(2);
+    expect(shares.find((s) => s.employeeId === 'b')!.adjustedFactor).toBe(0.5);
+
+    store.syncCurrentPeriodShares([employee('a'), employee('b', '2026-03-01')]);
+
+    expect(sharesRepository.getByPeriodId('p-open').find((s) => s.employeeId === 'b')!.adjustedFactor).toBe(1);
+  });
+});

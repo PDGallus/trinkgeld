@@ -107,3 +107,27 @@ describe('period-calculation', () => {
     });
   });
 });
+
+describe('buildSharesForPeriod with period window', () => {
+  const employee = (id: string, entryDate?: string) => ({
+    id,
+    name: id,
+    weeklyHours: 40,
+    baseFactor: 1,
+    active: true,
+    entryDate,
+    createdAt: '2026-03-01T00:00:00.000Z',
+    updatedAt: '2026-03-01T00:00:00.000Z',
+  });
+
+  it('prorates an employee who enters mid-period', () => {
+    const shares = buildSharesForPeriod('p', [employee('a'), employee('b', '2026-03-15')], 1000, {
+      startDate: '2026-03-01',
+      weeks: 4,
+      effectiveEndDate: '2026-03-28',
+    });
+
+    expect(shares.map((s) => s.adjustedFactor)).toEqual([1, 0.5]);
+    expect(shares[0].amount).toBeGreaterThan(shares[1].amount);
+  });
+});

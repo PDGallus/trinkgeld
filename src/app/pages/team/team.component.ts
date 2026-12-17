@@ -1,6 +1,6 @@
 import { Component, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { DEFAULT_SETTINGS } from '../../core/defaults';
 import { calculateBaseFactorFromHours } from '../../core/utils/period-calculation';
 import { EmployeesStore } from '../../core/stores/employees.store';
@@ -31,7 +31,7 @@ export class TeamComponent {
 
   newEmployeeName = signal<string>('');
   newEmployeeHours = signal<number | null>(null);
-  newEmployeeEntryDate = signal<Date>(new Date());
+  newEmployeeEntryDate = signal<Date | null>(new Date());
 
   flowMode = signal<'none' | 'pause' | 'exit'>('none');
   selectedPauseDate = signal<Date | null>(new Date());
@@ -88,6 +88,7 @@ export class TeamComponent {
       this.editingEmployeeId.set(employee.id);
       this.newEmployeeName.set(employee.name);
       this.newEmployeeHours.set(employee.weeklyHours);
+      this.newEmployeeEntryDate.set(employee.entryDate ? parseISO(employee.entryDate) : null);
     } else {
       this.editingEmployeeId.set(null);
       this.newEmployeeName.set('');
@@ -110,6 +111,7 @@ export class TeamComponent {
     if (!this.canSubmit()) return;
     const name = this.newEmployeeName().trim();
     const hours = this.newEmployeeHours()!;
+    const entryDate = this.newEmployeeEntryDate();
     const baseFactor = calculateBaseFactorFromHours(hours, DEFAULT_SETTINGS.referenceWeeklyHours);
 
     const editId = this.editingEmployeeId();
@@ -119,15 +121,24 @@ export class TeamComponent {
         weeklyHours: hours,
         baseFactor,
       });
+      const current = this.editingEmployee();
+      if (current && entryDate) {
+        const next = format(entryDate, 'yyyy-MM-dd');
+        const previous = current.entryDate ? format(parseISO(current.entryDate), 'yyyy-MM-dd') : null;
+        if (next !== previous) {
+          this.employeesStore.changeEntryDate(current.id, next);
+        }
+      }
     } else {
       this.employeesStore.addEmployee({
         name: name,
         weeklyHours: hours,
         baseFactor,
-        entryDate: format(this.newEmployeeEntryDate(), 'yyyy-MM-dd'),
+        entryDate: format(entryDate ?? new Date(), 'yyyy-MM-dd'),
       });
     }
 
+    this.periodsStore.syncCurrentPeriodShares(this.employeesStore.employees());
     this.closeEmployeeSheet();
   }
 

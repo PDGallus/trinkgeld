@@ -53,13 +53,11 @@
 
       @if (flowMode() === 'none') {
 
-      @if (!editingEmployeeId()) {
       <div class="entry-date-field">
         <h3 class="text-lg font-semibold">Eintrittsdatum</h3>
         <app-calendar [selectedDate]="newEmployeeEntryDate()"
           (dateSelected)="newEmployeeEntryDate.set($event)"></app-calendar>
       </div>
-      }
 
       <div class="form-actions">
         <button class="btn-primary-large" type="submit" [disabled]="!canSubmit()">
@@ -68,8 +66,19 @@
       </div>
 
       @if (editingEmployee(); as employee) {
-      @if (employee.entryDate) {
-      <p class="entry-date-hint">Mitarbeiter seit: {{ employee.entryDate | date:'dd.MM.yyyy' }}</p>
+      @if (employee.entryDateHistory?.length) {
+      <div class="entry-date-log">
+        <h3 class="text-lg font-semibold">Protokoll Eintrittsdatum</h3>
+        <ul>
+          @for (change of employee.entryDateHistory; track change.changedAt) {
+          <li>
+            {{ change.changedAt | date:'dd.MM.yyyy HH:mm' }}:
+            {{ change.from ? (change.from | date:'dd.MM.yyyy') : 'kein Datum' }}
+            → {{ change.to | date:'dd.MM.yyyy' }}
+          </li>
+          }
+        </ul>
+      </div>
       }
       @if (!employee.isResigned) {
         @if (employee.active) {

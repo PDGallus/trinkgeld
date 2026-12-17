@@ -7,8 +7,10 @@ import { TipDepositsLocalStorageRepository } from '../repositories/tip-deposits-
 import {
   buildPeriod,
   buildSharesForPeriod,
+  calculateAdjustedFactor,
   calculateTipPerWeek,
   calculateTrend,
+  calculateWeeksAbsentFromLateEntry,
   calculateWeeksFromDateRange,
   nextMondayAfter,
   recalculateShares,
@@ -143,7 +145,11 @@ export class PeriodsStore {
       previous,
     );
 
-    const shares = buildSharesForPeriod(period.id, activeEmployees, period.carryOverIncluded);
+    const shares = buildSharesForPeriod(period.id, activeEmployees, period.carryOverIncluded, {
+      startDate: period.startDate,
+      weeks,
+      effectiveEndDate,
+    });
     const recalculated = recalculateShares(period, shares);
 
     const finalizedPeriod: PayoutPeriod = {
@@ -249,7 +255,11 @@ export class PeriodsStore {
         closedPeriod,
       );
 
-      const shares = buildSharesForPeriod(newPeriodId, activeEmployees, carryOver);
+      const shares = buildSharesForPeriod(newPeriodId, activeEmployees, carryOver, {
+        startDate: newPeriod.startDate,
+        weeks: newPeriod.weeks,
+        effectiveEndDate: this.effectiveEndDateIso(newPeriod),
+      });
       const recalculated = recalculateShares(newPeriod, shares);
       newPeriod = {
         ...newPeriod,
@@ -325,6 +335,56 @@ export class PeriodsStore {
     const recalculated = this.recalculatePeriodForEndDate(periodSeed, effectiveEndDate);
     this.periods.set(this.periodsRepository.upsert({ ...recalculated, updatedAt: nowIso }));
     return payoutAmount;
+  }
+
+  /**
+   * Gleicht die Anteile der offenen Periode mit den aktuellen Mitarbeiterdaten ab
+   * (Faktor, Eintrittsdatum, fehlende Anteile) und verteilt die Beträge neu.
+   */
+  syncCurrentPeriodShares(employees: Employee[]): void {
+    const period = this.currentPeriod();
+    if (!period) {
+      return;
+    }
+
+    const effectiveEnd = this.effectiveEndDateIso(period);
+    const activeById = new Map(employees.filter((employee) => employee.active).map((employee) => [employee.id, employee]));
+    const adjustedFactorFor = (employee: Employee, sickUnits: number) =>
+      calculateAdjustedFactor(
+        employee.baseFactor,
+        period.weeks,
+        sickUnits + calculateWeeksAbsentFromLateEntry(employee.entryDate, period.startDate, effectiveEnd, period.weeks),
+      );
+
+    const existing = this.sharesRepository.getByPeriodId(period.id);
+    const shares = existing.map((share) => {
+      const employee = activeById.get(share.employeeId);
+      return employee ? { ...share, adjustedFactor: adjustedFactorFor(employee, share.sickUnits) } : share;
+    });
+    for (const employee of activeById.values()) {
+      if (!existing.some((share) => share.employeeId === employee.id)) {
+        shares.push({
+          id: `${period.id}-${employee.id}-${shares.length}`,
+          periodId: period.id,
+          employeeId: employee.id,
+          sickUnits: 0,
+          adjustedFactor: adjustedFactorFor(employee, 0),
+          amount: 0,
+        });
+      }
+    }
+
+    const recalculated = recalculateShares(period, shares);
+    this.sharesRepository.saveForPeriod(period.id, recalculated.shares);
+    this.periods.set(
+      this.periodsRepository.upsert({
+        ...period,
+        totalAdjustedFactor: recalculated.totalAdjustedFactor,
+        controlSum: recalculated.controlSum,
+        remainder: recalculated.remainder,
+        updatedAt: new Date().toISOString(),
+      }),
+    );
   }
 
   getExitedEmployeeIdsForPeriod(periodId: string): string[] {

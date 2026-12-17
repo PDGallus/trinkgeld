@@ -80,6 +80,26 @@ export class EmployeesStore {
     this.employees.set(this.repository.update(updated));
   }
 
+  /** Ändert das Eintrittsdatum und hängt die Änderung an das (nur anfügbare) Protokoll an. */
+  changeEntryDate(id: string, entryDate: string): void {
+    const current = this.employees().find((employee) => employee.id === id);
+    if (!current || current.entryDate === entryDate) {
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const updated: Employee = {
+      ...current,
+      entryDate,
+      entryDateHistory: [
+        ...(current.entryDateHistory ?? []),
+        { changedAt: now, from: current.entryDate ?? null, to: entryDate },
+      ],
+      updatedAt: now,
+    };
+    this.employees.set(this.repository.update(updated));
+  }
+
   deactivateEmployee(id: string): void {
     this.employees.set(this.repository.deactivate(id));
   }

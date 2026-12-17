@@ -1,6 +1,13 @@
 export type EmployeeId = string;
 export type PeriodId = string;
 
+/** Unveränderliches Protokoll einer Änderung des Eintrittsdatums (Anteil steigt oder sinkt dadurch). */
+export interface EntryDateChange {
+  changedAt: string;
+  from: string | null;
+  to: string;
+}
+
 export interface Employee {
   id: EmployeeId;
   name: string;
@@ -10,6 +17,7 @@ export interface Employee {
   inactiveDate?: string | null;
   isResigned?: boolean;
   entryDate?: string | null;
+  entryDateHistory?: EntryDateChange[];
   createdAt: string;
   updatedAt: string;
 }

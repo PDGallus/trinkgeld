@@ -134,17 +134,30 @@ export function buildSharesForPeriod(
   periodId: string,
   employees: Employee[],
   carryOverIncluded: number,
+  period?: Pick<PayoutPeriod, 'startDate' | 'weeks'> & { effectiveEndDate: string },
 ): PayoutShare[] {
   const activeEmployees = employees.filter((employee) => employee.active);
-  const factors = activeEmployees.map((employee) => Math.max(0, employee.baseFactor));
-  const amounts = allocateAmountsByFactor(carryOverIncluded, factors);
+  // Mit Periodenzeitraum wird ein späterer Eintritt anteilig berücksichtigt.
+  const adjustedFactors = activeEmployees.map((employee) => {
+    if (!period) {
+      return roundCurrency(Math.max(0, employee.baseFactor));
+    }
+    const weeksAbsent = calculateWeeksAbsentFromLateEntry(
+      employee.entryDate,
+      period.startDate,
+      period.effectiveEndDate,
+      period.weeks,
+    );
+    return calculateAdjustedFactor(employee.baseFactor, period.weeks, weeksAbsent);
+  });
+  const amounts = allocateAmountsByFactor(carryOverIncluded, adjustedFactors);
 
   return activeEmployees.map((employee, index) => ({
     id: `${periodId}-${employee.id}-${index}`,
     periodId,
     employeeId: employee.id,
     sickUnits: 0,
-    adjustedFactor: roundCurrency(Math.max(0, employee.baseFactor)),
+    adjustedFactor: adjustedFactors[index],
     amount: amounts[index],
   }));
 }
