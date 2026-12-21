@@ -52,12 +52,19 @@ export class DashboardComponent {
     return period?.tipPerWeek ?? 0;
   });
 
-  readonly recentDeposits = computed(() => {
+  readonly showAllDeposits = signal(false);
+
+  private readonly periodDeposits = computed(() => {
     const period = this.currentPeriod();
-    if (!period) return [];
-    const deposits = this.depositsRepo.getByPeriodId(period.id);
-    return deposits.slice(0, 5);
+    return period ? this.depositsRepo.getByPeriodId(period.id) : [];
   });
+
+  readonly recentDeposits = computed(() => {
+    const deposits = this.periodDeposits();
+    return this.showAllDeposits() ? deposits : deposits.slice(0, 5);
+  });
+
+  readonly hasMoreDeposits = computed(() => this.periodDeposits().length > 5);
 
   readonly isDepositSheetOpen = signal(false);
   readonly isPayoutSheetOpen = signal(false);

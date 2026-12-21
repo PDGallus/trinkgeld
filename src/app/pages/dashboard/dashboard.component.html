@@ -112,7 +112,11 @@
   <section class="dashboard-section">
     <div class="section-header">
       <h2 class="section-title">Letzte Buchungen</h2>
-       <button class="text-button">Alle sehen</button>
+      @if (hasMoreDeposits()) {
+        <button type="button" class="text-button" (click)="showAllDeposits.set(!showAllDeposits())">
+          {{ showAllDeposits() ? 'Weniger' : 'Alle sehen' }}
+        </button>
+      }
     </div>
 
     <div class="deposits-list">
